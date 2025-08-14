@@ -1,0 +1,33 @@
+{{- range .Values.ingress.hosts }}
+{{- $suffix := "" }}
+{{- if .host.external }}
+{{- $suffix = "external-" }}
+{{- end }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ $suffix }}{{ include "helm-default.fullname" $ }}-ingress
+  namespace: {{ $.Release.Namespace }}
+  annotations:
+{{- if .host.external }}
+    nginx.ingress.kubernetes.io/whitelist-source-range: "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+{{- end }}
+    nginx.ingress.kubernetes.io/rewrite-target: /
+spec:
+  rules:
+  - host: {{ $.Release.Name }}.{{ .host.domain }}
+    http:
+      paths:
+      - backend:
+          service:
+            name: {{ include "helm-default.fullname" $ }}-svc
+            port:
+              number:  {{ $.Values.service.port }}
+        path: /
+        pathType: Prefix
+  tls:
+  - hosts:
+    - {{ $.Release.Name }}.{{ .host.domain }}
+    secretName: {{ .host.secretName }}
+---
+{{- end }}

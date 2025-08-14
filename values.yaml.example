@@ -1,0 +1,34 @@
+secret:
+  enabled: true
+  pwd: <PASSWORD>
+  user: <USERNAME>
+replicaCount: 1
+image:
+  repository: nginx
+  tag: latest
+service:
+  port: 80
+  targetPort: 80
+  type: ClusterIP
+ingress:
+  hosts:
+    - host:
+        domain: "local.example.com"
+        secretName: local-example-com-tls
+        external: false
+    - host:
+        domain: "example.com"
+        secretName: example-com-tls
+        external: true
+storageClassName: <STORAGE-CLASS-NAME>
+storages:
+  pvc:
+    - mountPath: /app/data
+      subPath: data
+    - mountPath: /tmp/test
+      subPath: ""
+  cm:
+      mountPath: /usr/share/nginx/html/index.html
+      subPath: index.html
+htmlFiles:
+  index: "files/index.html"

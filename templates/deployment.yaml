@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: {{ include "helm-default.fullname" . }}
+  name: {{ include "helm-default.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ include "helm-default.fullname" . }}
+  strategy: {}
+  template:
+    metadata:
+      labels:
+        app: {{ include "helm-default.fullname" . }}
+    spec:
+      volumes:
+        - name: {{ include "helm-default.fullname" . }}-pvc
+          persistentVolumeClaim:
+            claimName: {{ include "helm-default.fullname" . }}-pvc
+        - name: {{ include "helm-default.fullname" . }}-cm
+          configMap:
+            name: {{ include "helm-default.fullname" . }}-cm
+      containers:
+      - image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
+        name: {{ include "helm-default.fullname" . }}
+        {{- if .Values.secret.enabled }}
+        envFrom:
+        - secretRef:
+            name: {{ include "helm-default.fullname" . }}-secret1
+        {{- end}}
+        volumeMounts:
+{{- range .Values.storages.pvc }}
+          - name: {{ $.Release.Name }}-{{ $.Chart.Name }}-pvc
+            mountPath: {{ .mountPath }}
+            subPath: {{ .subPath }}
+{{- end }}
+          - name: {{ include "helm-default.fullname" . }}-cm
+            mountPath: {{ .Values.storages.cm.mountPath }}
+            subPath: {{ .Values.storages.cm.subPath }}
+        resources:
+          requests:
+            memory: "32Mi"
+            cpu: "50m"
+          limits:
+            memory: "64Mi"
+            cpu: "100m"
+status: {}
